@@ -1,0 +1,17 @@
+
+{
+  "id": "custom.jiosaavn.320",
+  "name": "JioSaavn (Personal 320kbps)",
+  "version": "1.0.0",
+  "description": "Personal Cloudflare JioSaavn API for 320kbps AAC streams",
+  "apiUrl": "https://jiosaavn-api.asoumyaranjandora47.workers.dev",
+  "baseUrl": "https://jiosaavn-api.asoumyaranjandora47.workers.dev",
+  "types": ["track", "album", "artist", "playlist"],
+  "endpoints": {
+    "search": "/api/search/songs?query={query}",
+    "song": "/api/songs/{id}",
+    "album": "/api/albums?id={id}",
+    "artist": "/api/artists/{id}",
+    "playlist": "/api/playlists?id={id}"
+  }
+}
