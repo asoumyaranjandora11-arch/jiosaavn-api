@@ -107,7 +107,7 @@ export class App {
   const origin = new URL(c.req.url).origin
   const q = c.req.query("q") || ""
   const isrc = c.req.query("isrc") || ""
-  const res = await fetch(`${origin}/api/search/songs?query=${encodeURIComponent(q)}&page=0&limit=15`)
+  const res = await this.app.request(`/api/search/songs?query=${encodeURIComponent(q)}&page=0&limit=15`)
   const raw: any = await res.json()
   const results = raw?.data?.results ?? []
   const items = results.map((song: any) => ({
@@ -125,7 +125,7 @@ export class App {
     this.app.get("/resolve", async (c: any) => {
   const origin = new URL(c.req.url).origin
   const id = encodeURIComponent(c.req.query("id") || "")
-  const res = await fetch(`${origin}/api/songs/${id}`)
+  const res = await this.app.request(`/api/songs/${id}`)
   const raw: any = await res.json()
   const song = Array.isArray(raw?.data) ? raw.data[0] : raw?.data
   const dl: any[] = song?.downloadUrl ?? []
