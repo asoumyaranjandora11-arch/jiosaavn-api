@@ -90,13 +90,8 @@ export class App {
   }
 
   public getApp() {
-    return this.app
-  }
-}
-
-
-// AUXIO_ADDON_ROUTES
-app.get("/manifest.json", (c: any) => {
+    // AUXIO_ADDON_ROUTES
+    this.app.get("/manifest.json", (c: any) => {
   const origin = new URL(c.req.url).origin
   return c.json({
     id: "personal-saavn-addon",
@@ -108,7 +103,7 @@ app.get("/manifest.json", (c: any) => {
   })
 })
 
-app.get("/search", async (c: any) => {
+    this.app.get("/search", async (c: any) => {
   const origin = new URL(c.req.url).origin
   const q = c.req.query("q") || ""
   const isrc = c.req.query("isrc") || ""
@@ -127,7 +122,7 @@ app.get("/search", async (c: any) => {
   return c.json({ items })
 })
 
-app.get("/resolve", async (c: any) => {
+    this.app.get("/resolve", async (c: any) => {
   const origin = new URL(c.req.url).origin
   const id = encodeURIComponent(c.req.query("id") || "")
   const res = await fetch(`${origin}/api/songs/${id}`)
@@ -140,3 +135,8 @@ app.get("/resolve", async (c: any) => {
       .find(Boolean) ?? dl[dl.length - 1]
   return c.json({ url: picked?.url ?? "" })
 })
+    return this.app
+  }
+}
+
+
