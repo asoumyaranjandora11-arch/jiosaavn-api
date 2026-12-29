@@ -130,13 +130,15 @@ export class App {
       if (id) {
         const res = await this.app.request(`/api/songs/${encodeURIComponent(id)}`)
         const raw: any = await res.json().catch(() => ({}))
-        song = Array.isArray(raw?.data) ? raw.data[0] : raw?.data
+        const d = raw?.data
+        song = Array.isArray(d) ? d[0] : (d && typeof d === "object" && d.id ? d : null)
       }
-      if (!song && (q || artist)) {
-        const query = `${q} ${artist}`.trim()
-        const sres = await this.app.request(`/api/search/songs?query=${encodeURIComponent(query)}&page=0&limit=5`)
+      if (!song) {
+        const query = `${q} ${artist}`.trim() || id
+        const sres = await this.app.request(`/api/search/songs?query=${encodeURIComponent(query)}&page=0&limit=10`)
         const sraw: any = await sres.json().catch(() => ({}))
-        song = (sraw?.data?.results ?? [])[0] ?? null
+        const list: any[] = sraw?.data?.results ?? []
+        song = (id ? list.find((x) => String(x?.id) === id) : null) ?? list[0] ?? null
       }
       const dl: any[] = song?.downloadUrl ?? []
       const picked =
