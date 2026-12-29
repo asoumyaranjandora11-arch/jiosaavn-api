@@ -123,18 +123,39 @@ export class App {
 })
 
     this.app.get("/resolve", async (c: any) => {
-  const origin = new URL(c.req.url).origin
-  const id = encodeURIComponent(c.req.query("id") || "")
-  const res = await this.app.request(`/api/songs/${id}`)
-  const raw: any = await res.json()
-  const song = Array.isArray(raw?.data) ? raw.data[0] : raw?.data
-  const dl: any[] = song?.downloadUrl ?? []
-  const picked =
-    ["320kbps", "160kbps", "96kbps"]
-      .map((q) => dl.find((d) => String(d?.quality ?? "").toLowerCase().includes(q) && d?.url))
-      .find(Boolean) ?? dl[dl.length - 1]
-  return c.json({ url: picked?.url ?? "" })
-})
+      const id = (c.req.query("id") || c.req.query("remoteId") || "").trim()
+      const q = (c.req.query("q") || c.req.query("title") || "").trim()
+      const artist = (c.req.query("artist") || "").trim()
+      let song: any = null
+      if (id) {
+        const res = await this.app.request(`/api/songs/${encodeURIComponent(id)}`)
+        const raw: any = await res.json().catch(() => ({}))
+        song = Array.isArray(raw?.data) ? raw.data[0] : raw?.data
+      }
+      if (!song && (q || artist)) {
+        const query = `${q} ${artist}`.trim()
+        const sres = await this.app.request(`/api/search/songs?query=${encodeURIComponent(query)}&page=0&limit=5`)
+        const sraw: any = await sres.json().catch(() => ({}))
+        song = (sraw?.data?.results ?? [])[0] ?? null
+      }
+      const dl: any[] = song?.downloadUrl ?? []
+      const picked =
+        ["320kbps", "160kbps", "96kbps", "48kbps"]
+          .map((qual) => dl.find((d) => String(d?.quality ?? "").toLowerCase().includes(qual) && (d?.url || d?.link)))
+          .find(Boolean) ?? dl[dl.length - 1]
+      const streamUrl = String(picked?.url ?? picked?.link ?? "")
+      return c.json({
+        id: String(song?.id ?? id),
+        title: String(song?.name ?? q),
+        artist: (song?.artists?.primary ?? []).map((a: any) => a.name).filter(Boolean).join(", ") || artist,
+        album: String(song?.album?.name ?? ""),
+        durationMs: Number(song?.duration) > 0 ? Number(song.duration) * 1000 : 200000,
+        isrc: c.req.query("isrc") || "",
+        source: "saavn",
+        url: streamUrl,
+        streamUrl,
+      })
+    })
     return this.app
   }
 }
