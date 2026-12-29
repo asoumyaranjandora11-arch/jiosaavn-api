@@ -93,3 +93,50 @@ export class App {
     return this.app
   }
 }
+
+
+// AUXIO_ADDON_ROUTES
+app.get("/manifest.json", (c: any) => {
+  const origin = new URL(c.req.url).origin
+  return c.json({
+    id: "personal-saavn-addon",
+    name: "Personal Saavn Addon",
+    version: "1.0.0",
+    searchUrl: `${origin}/search`,
+    resolveUrl: `${origin}/resolve`,
+    supportedSources: ["ytm", "spotify", "beatport", "amazon", "saavn"],
+  })
+})
+
+app.get("/search", async (c: any) => {
+  const origin = new URL(c.req.url).origin
+  const q = c.req.query("q") || ""
+  const isrc = c.req.query("isrc") || ""
+  const res = await fetch(`${origin}/api/search/songs?query=${encodeURIComponent(q)}&page=0&limit=15`)
+  const raw: any = await res.json()
+  const results = raw?.data?.results ?? []
+  const items = results.map((song: any) => ({
+    id: String(song.id ?? ""),
+    title: String(song.name ?? ""),
+    artist: (song.artists?.primary ?? []).map((a: any) => a.name).filter(Boolean).join(", "),
+    album: String(song.album?.name ?? ""),
+    durationMs: Number(song.duration) > 0 ? Number(song.duration) * 1000 : 200000,
+    isrc,
+    source: "saavn",
+  }))
+  return c.json({ items })
+})
+
+app.get("/resolve", async (c: any) => {
+  const origin = new URL(c.req.url).origin
+  const id = encodeURIComponent(c.req.query("id") || "")
+  const res = await fetch(`${origin}/api/songs/${id}`)
+  const raw: any = await res.json()
+  const song = Array.isArray(raw?.data) ? raw.data[0] : raw?.data
+  const dl: any[] = song?.downloadUrl ?? []
+  const picked =
+    ["320kbps", "160kbps", "96kbps"]
+      .map((q) => dl.find((d) => String(d?.quality ?? "").toLowerCase().includes(q) && d?.url))
+      .find(Boolean) ?? dl[dl.length - 1]
+  return c.json({ url: picked?.url ?? "" })
+})
